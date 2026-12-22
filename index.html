@@ -101,7 +101,7 @@ input[type=range]{flex:1;min-width:120px;accent-color:var(--sel)}
        </div>
    <details id="infos"><summary>informations <span id="infosAv"></span> <span id="structAv2" style="color:#b4401c"></span></summary>
     <div id="k3"><svg id="trans" viewBox="0 0 360 100" aria-label="Portée de chaque lame à quatre hauteurs" style="margin-bottom:8px;max-height:130px"></svg><div id="renc" style="font-size:12px;line-height:1.5;margin-bottom:8px"></div><div class="actions"><button id="k0">Longueurs d'origine (toutes)</button><button id="a0" title="Remettre toutes les lames à leurs angles d'origine, sans toucher à leur dessin">angles d'origine (toutes)</button><button id="auto3" hidden>Angles automatiques</button></div><div id="ks"></div></div>
-    <div class="actions"><button id="save">Enregistrer</button><button id="exp" title="Exporter ce projet dans un fichier (à envoyer par mail, par exemple)">exporter ce projet</button><button id="expT" title="Exporter tous les projets et vos formes dans un seul fichier">exporter tous les projets</button><button id="impB" title="Importer un fichier exporté (un projet ou tous)">importer…</button><input type="file" id="impF" accept=".json,application/json" hidden><button id="reset">Tout réinitialiser</button></div>
+    <div class="actions"><button id="save">Enregistrer</button><button id="exp" title="Exporter ce projet dans un fichier (à envoyer par mail, par exemple)">exporter ce projet</button><button id="expT" title="Exporter tous les projets et vos formes dans un seul fichier">exporter tous les projets</button><button id="impC" title="importer un export copié sous forme de texte (par exemple depuis HTML Viewer)">coller un export</button><button id="impB" title="Importer un fichier exporté (un projet ou tous)">importer…</button><input type="file" id="impF" accept=".json,application/json" hidden><button id="reset">Tout réinitialiser</button></div>
     <div id="mes"></div>
    </details>
   </div>
@@ -1464,6 +1464,7 @@ $('save').onclick=async()=>{garder();if(!DB){$('info').textContent='Réglage gar
   try{await enregistrerEnLigne();$('info').textContent='Réglage enregistré en ligne'}catch(e){$('info').textContent='Échec de l’enregistrement : '+(e.message||e)}};
 async function telecharger(nom,txt){let dl=null;try{dl=await window.claude?.use?.('downloads')}catch(e){}
   const b=new Blob([txt],{type:'application/json'});if(dl){try{await dl.save({filename:nom,data:b});return true}catch(e){return false}}
+  try{const fi=new File([b],nom,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[fi]})&&'ontouchend' in document){await navigator.share({files:[fi]});return true}}catch(e){if(e&&e.name==='AbortError')return false}
   const l=document.createElement('a');l.href=URL.createObjectURL(b);l.download=nom;document.body.appendChild(l);l.click();l.remove();return true}
 const jour=()=>new Date().toISOString().slice(0,16).replace(/[-:T]/g,'');
 $('exp').onclick=async()=>{garder();const nom='megalithe_'+DATA.nom.replace(/[^a-z0-9,]+/gi,'_')+'_'+jour()+'.json';
@@ -1473,7 +1474,12 @@ $('expT').onclick=async()=>{garder();const P=[{nom:DATA0.nom,H:DATA0.H}].concat(
   const nom='megalithes_tous_les_projets_'+jour()+'.json',ok=await telecharger(nom,JSON.stringify({type:'megalithes-sauvegarde',version:2,date:new Date().toISOString(),projets:list,formes:BIB}));
   $('info').textContent=ok?list.length+' projets exportés : '+nom:'Export annulé'};
 $('impB').onclick=()=>$('impF').click();
-$('impF').onchange=async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;let d;try{d=JSON.parse(await f.text())}catch(x){avis('Ce fichier n\u2019est pas un export de la conception.');return}
+$('impC').onclick=()=>{const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:20px';
+ o.innerHTML='<div style="background:var(--card);color:var(--fg);border-radius:14px;padding:16px;width:min(640px,100%);display:flex;flex-direction:column;gap:10px"><b>coller un export</b><span style="color:var(--mut);font-size:14px">touchez la zone, puis « coller » ; le texte doit commencer par une accolade {</span><textarea style="height:40vh;font:12px monospace;background:var(--bg);color:var(--fg);border:1px solid var(--ln);border-radius:8px;padding:8px"></textarea><div style="display:flex;gap:8px;justify-content:flex-end"><button data-k="n">annuler</button><button data-k="o">importer</button></div></div>';
+ document.body.appendChild(o);const ta=o.querySelector('textarea');ta.focus();
+ o.querySelector('[data-k=n]').onclick=()=>o.remove();o.querySelector('[data-k=o]').onclick=()=>{const v=ta.value;o.remove();if(v.trim())importerTexte(v)}};
+$('impF').onchange=async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;importerTexte(await f.text())};
+async function importerTexte(txt){let d;try{d=JSON.parse(String(txt).trim())}catch(x){avis('Ce fichier n\u2019est pas un export de la conception.');return}
   let items=[];if(d.type==='megalithes-sauvegarde')items=d.projets||[];else if(d.type==='megalithes-projet')items=[d];else if(d.piece&&d.gabarits)items=[{nom:d.piece,H:d.piece===DATA.nom?DATA.H:null,etat:d}];
   if(!items.length){avis('Aucun projet trouvé dans ce fichier.');return}
   const exist=new Set([DATA0.nom].concat(projets().map(p=>p.nom))),deja=items.filter(p=>exist.has(p.nom)).map(p=>p.nom);
