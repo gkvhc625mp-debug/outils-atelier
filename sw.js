@@ -1,7 +1,7 @@
 // Outil mégalithe : fonctionnement hors ligne.
 // Avec du réseau, la page est demandée au site (dernière version, sans attendre) ;
 // sans réseau, ou si le site ne répond pas en 4 s, la copie gardée sur l'iPad est utilisée.
-const C='megalithe-v16',F=['./','./index.html','./manifest2.webmanifest','./icone2-192.png','./icone2-512.png','./apple-touch-icon2.png'];
+const C='megalithe-v16b',F=['./','./index.html','./manifest2.webmanifest','./icone2-192.png','./icone2-512.png','./apple-touch-icon2.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(F)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;const u=new URL(e.request.url);if(u.origin!==location.origin)return;
