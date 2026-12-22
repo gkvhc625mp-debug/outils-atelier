@@ -1,0 +1,10 @@
+{
+ "name": "Totem",
+ "short_name": "Totem",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#1e1a17",
+ "theme_color": "#1e1a17",
+ "orientation": "any"
+}
