@@ -1,0 +1,4 @@
+# Site statique : aucune construction, on publie les fichiers tels quels.
+[build]
+  publish = "."
+  command = ""
