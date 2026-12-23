@@ -2,7 +2,7 @@
 
 Outils de conception de David Saltiel, en applications web installables (iPad).
 
-- `/` : Outil mégalithe (version 18)
+- `/` : Outil mégalithe (version 19)
 - `/dessin/` : Atelier 2D 3D (version 8)
 - `/totem/` : Totem (version 6)
 
