@@ -1565,15 +1565,23 @@ $('v3X').onclick=()=>{VOIRCAV=!VOIRCAV;$('v3X').setAttribute('aria-pressed',Stri
 $('v3k').oninput=e=>{KCOUPE=+e.target.value;dessiner()};
 document.querySelectorAll('#v3v button').forEach(b=>b.onclick=()=>cadrer3d(b.dataset.v));
 $('v3n').oninput=e=>{NFILS=+e.target.value;$('v3nv').textContent=NFILS+' fils';dessiner()};
-let VUE3='34';function cadrer3d(vue){if(vierge())return;vue=vue||VUE3;VUE3=vue;let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;R.forEach(g=>{if(g)g.forEach(p=>{x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);z0=Math.min(z0,p[1]);z1=Math.max(z1,p[1])})});
+let VUE3='34';let AUTOC=true;function cadrer3d(vue){if(vierge())return;AUTOC=true;let d0=0;vue=vue||VUE3;VUE3=vue;let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;R.forEach(g=>{if(g)g.forEach(p=>{x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);z0=Math.min(z0,p[1]);z1=Math.max(z1,p[1])})});
   const cx=(x0+x1)/2,cz=-(z0+z1)/2,t=Math.tan(15*Math.PI/180),asp=Math.max(1,0.9/CAM.aspect),pl=Math.max(x1-x0,z1-z0)*0.62;
   if(vue==='profil')vue=VUE3='profilD';const V={'34':[0.45,0.22,0.86],face:[0,0.04,1],dos:[0,0.04,-1],profilD:[1,0.04,0],profilG:[-1,0.04,0],dessus:[0,1,0.0001]}[vue],d=(vue==='dessus'?pl*1.25:H*0.62)/t*asp;
   const ortho=vue!=='34';CAMA=ortho?CAMO:CAM;OC.object=CAMA;
-  if(ortho){DEMI=vue==='dessus'?pl:H*0.6;const a=CAM.aspect;if(vue!=='dessus'){const larg=(vue==='face'||vue==='dos'?(x1-x0):(z1-z0))*0.62;DEMI=Math.max(DEMI,larg/a)}else DEMI=Math.max(DEMI,(x1-x0)*0.62/a,(z1-z0)*0.62);CAMO.zoom=1;taille()}
-  OC.target.set(cx,vue==='dessus'?0:H*0.5,cz);const v=new THREE.Vector3(...({face:[0,0,1],dos:[0,0,-1],profilD:[1,0,0],profilG:[-1,0,0]}[vue]||V)).normalize().multiplyScalar(ortho?8000:d);CAMA.position.set(cx+v.x,(vue==='dessus'?0:H*0.5)+v.y,cz+v.z);CAMA.up.set(0,1,0);OC.update();
+  // zone réellement visible : on retire les bandeaux posés sur la 3D (boutons de lames en haut, vues en bas)
+  const rv=V3.getBoundingClientRect(),W=rv.width||1,Hh=rv.height||1,c3=$('v3c'),vv=$('v3v');
+  const haut=c3&&!c3.hidden&&c3.offsetHeight?Math.max(0,c3.getBoundingClientRect().bottom-rv.top)+6:8,bas=vv&&vv.offsetHeight?Math.max(0,rv.bottom-vv.getBoundingClientRect().top)+6:8,hv=Math.max(60,Hh-haut-bas),wv=Math.max(60,W-16);
+  const ymin=-Math.max(40,(DATA.enterre||0)>0?60:40),ymax=H+30,ry=Math.max(Math.abs(x0),Math.abs(x1),Math.abs(z0),Math.abs(z1));
+  let ty=vue==='dessus'?0:(ymin+ymax)/2;
+  if(ortho){if(vue==='dessus'){DEMI=Math.max(pl,(x1-x0)*0.62/(W/Hh),(z1-z0)*0.62)*Hh/hv;ty=0}
+    else{let lar=(vue==='face'||vue==='dos'?(x1-x0):(z1-z0));if(typeof NUM3!=='undefined'&&NUM3)lar=Math.max(lar,2*(ry+380));const wpp=Math.max((ymax-ymin)*1.04/hv,lar*1.06/wv);DEMI=wpp*Hh/2;ty=(ymin+ymax)/2+(haut-bas)/2*wpp}
+    CAMO.zoom=1;taille()}
+  else{const dd=d*Hh/hv,wpp=2*dd*t/Hh;ty=H*0.5+(haut-bas)/2*wpp;d0=dd}
+  OC.target.set(cx,ty,cz);const v=new THREE.Vector3(...({face:[0,0,1],dos:[0,0,-1],profilD:[1,0,0],profilG:[-1,0,0]}[vue]||V)).normalize().multiplyScalar(ortho?8000:d0);CAMA.position.set(cx+v.x,ty+v.y,cz+v.z);CAMA.up.set(0,1,0);OC.update();
   document.querySelectorAll('#v3v button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===vue)))}
 function taille(){const w=V3.clientWidth,h=V3.clientHeight;RD.setSize(w,h,false);CAM.aspect=w/h;CAM.updateProjectionMatrix();const a=w/h;CAMO.left=-DEMI*a;CAMO.right=DEMI*a;CAMO.top=DEMI;CAMO.bottom=-DEMI;CAMO.updateProjectionMatrix()}
-{let rt=0;const ro=new ResizeObserver(()=>{taille();clearTimeout(rt);rt=setTimeout(dessiner,60)});ro.observe(document.body);ro.observe(V3)}
+{let rt=0;const ro=new ResizeObserver(()=>{taille();clearTimeout(rt);rt=setTimeout(()=>{dessiner();if(AUTOC)try{cadrer3d()}catch(e){}},60)});OC.addEventListener('start',()=>{AUTOC=false});ro.observe(document.body);ro.observe(V3)}
 (function boucle(){requestAnimationFrame(boucle);OC.update();RD.render(SC,CAMA)})();
 
 
