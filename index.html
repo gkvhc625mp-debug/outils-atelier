@@ -84,7 +84,7 @@ input[type=range]{flex:1;min-width:120px;accent-color:var(--sel)}
     <div class="ligne"><label for="reH">hauteur de la réserve</label><input type="range" id="reH" min="8" max="40" step="1" value="17"><output id="reHv">17 mm</output></div>
     <div class="ligne"><label for="reD">profondeur de la réserve</label><input type="range" id="reD" min="2" max="15" step="0.5" value="4.5"><output id="reDv">4,5 mm</output></div>
     <div id="reMsg" style="font-size:12px;color:var(--mut);line-height:1.4;margin-bottom:6px"></div>
-    <div class="actions"><button id="soAuto">niveau automatique</button></div>
+    <div class="actions"><button id="soAuto">niveau automatique</button><button id="soNum" aria-pressed="false" title="afficher les numéros des lames sur la platine">numéros des lames</button></div>
     <div id="soMsg" style="font-size:12px;color:var(--mut);line-height:1.4"></div>
    </div>
    <div class="reg" id="r3" hidden>
@@ -1389,7 +1389,7 @@ svg.addEventListener('pointerup',()=>{if(drag&&drag.k==='g'){recalcul(true);dess
 // boutons
 function setTab(t){TAB=t;const P=t===4;document.querySelector('main').hidden=P;$('aide').hidden=P;$('presF').hidden=!P;$('presBar').hidden=true;if(P){presListe()}if(P&&!PRESOK){PRESOK=true;$('presF').srcdoc=new TextDecoder().decode(Uint8Array.from(atob(document.getElementById('presB64').textContent),c=>c.charCodeAt(0)))}if(P){document.querySelectorAll('#tabs button[data-t]').forEach(b=>b.setAttribute('aria-selected',String(+b.dataset.t===t)));return}document.querySelectorAll('#tabs button[data-t]').forEach(b=>b.setAttribute('aria-selected',String(+b.dataset.t===t)));
   [1,3,5,6].forEach(k=>$('r'+k).hidden=k!==t);$('k3').hidden=t!==3;$('carteL').hidden=t!==3;if(t===3){$('infosIci').appendChild($('infos'));$('infos').style.margin='0'}else{$('r6').parentNode.appendChild($('infos'));$('infos').style.margin=''}$('empI').setAttribute('aria-pressed',String(!EMPU));if(typeof cadrer3d==='function'&&t!==4)setTimeout(()=>cadrer3d(),0);$('empU').setAttribute('aria-pressed',String(EMPU));
-  $('aide').textContent={1:'Déplacez les points rouges pour corriger les contours de face et de profil (vos détails sont conservés, seules les proportions bougent).',2:'Vue de dessus, face en bas. Faites glisser l\'axe (point rouge) dans la zone grisée ; choisissez la forme vue de dessus et le nombre de lames.',3:'Vue de dessus, face en bas. Glissez l\'axe (point rouge) dans la zone grisée ; tirez l\'extrémité d\'une lame dans son prolongement pour l\'allonger, en travers pour la faire tourner. La forme vue de dessus et le nombre de lames sont dans « structure ».',6:'Socle : une platine ronde ou ovale de 8 mm ; chaque lame porte deux tenons placés différemment de ses voisines, qui passent dans les mortaises de la platine.',5:'Dessinez sur la face et le profil l\'emprise des cavités, puis créez un premier jet dans les lames ; vous le reprendrez lame par lame dans l\'onglet Lames.'}[t];dessiner()}
+  $('aide').textContent={1:'Déplacez les points rouges pour corriger les contours de face et de profil (vos détails sont conservés, seules les proportions bougent).',2:'Vue de dessus, face en bas. Faites glisser l\'axe (point rouge) dans la zone grisée ; choisissez la forme vue de dessus et le nombre de lames.',3:'Vue de dessus, face en bas. Glissez l\'axe (point rouge) dans la zone grisée ; tirez l\'extrémité d\'une lame dans son prolongement pour l\'allonger, en travers pour la faire tourner. La forme vue de dessus et le nombre de lames sont dans « structure ».',6:'Socle : une platine ronde ou ovale de 8 mm ; chaque lame porte deux tenons, placés et dimensionnés pour qu'aucune lame n\'entre dans les mortaises d\'une autre ; ils passent dans les mortaises de la platine.',5:'Dessinez sur la face et le profil l\'emprise des cavités, puis créez un premier jet dans les lames ; vous le reprendrez lame par lame dans l\'onglet Lames.'}[t];dessiner()}
 document.querySelectorAll('#tabs button[data-t]').forEach(b=>b.onclick=()=>setTab(+b.dataset.t));
 $('cm').onclick=async()=>{if(modifG()&&!await oui('Changer le nombre de points efface les corrections des gabarits. Continuer ?'))return;NC=Math.max(7,NC-2);$('cv').textContent=NC;initDeltas();recalcul(true);dessiner()};
 $('cp').onclick=async()=>{if(modifG()&&!await oui('Changer le nombre de points efface les corrections des gabarits. Continuer ?'))return;NC=Math.min(41,NC+2);$('cv').textContent=NC;initDeltas();recalcul(true);dessiner()};
@@ -1633,17 +1633,28 @@ function socle(L){L=L||lames();const n=L.length;let pol=L.map(polyLame);if(pol.s
   const yP=SOC.y==null?Math.ceil(Math.max(...vf)/5)*5:SOC.y,jeu=SOC.jeu,TL=SOC.tl;
   const coupe=P=>{if(typeof polygonClipping==='undefined')return P;try{const big=[[-5000,yP],[5000,yP],[5000,99999],[-5000,99999]];const r=polygonClipping.intersection([P],[big]);let best=null,ba=0;r.forEach(pg=>{const a=Math.abs(aire(pg[0]));if(a>ba){ba=a;best=pg[0]}});return best?best.slice(0,-1):P}catch(e){return P}};
   pol=pol.map(coupe);const yb=pol.map(()=>yP);
-  const gmin=Math.min(...ecarts(ANG))*Math.PI/180,rmin=(T+2*jeu+8)/(2*Math.sin(gmin/2));
-  let s=Math.round(n/2);while(pgcd(s,n)!==1)s++;const ten=[],alertes=[];let Rmax=0;
-  L.forEach((l,i)=>{const P=pol[i],iv=intervalles(P,yP+3);if(!iv.length){alertes.push('L'+(i+1)+' : base introuvable');ten.push([]);return}
-   Rmax=Math.max(Rmax,iv[iv.length-1][1]);const c=(i*s)%n,LB=Math.round(TL*[0.75,1,1.35][i%3]);
-   const libre=iv.map(([a,b])=>[Math.max(a+8,rmin),b-8]).filter(([a,b])=>b-a>=Math.min(TL,LB));const R=[];
-   if(!libre.length){alertes.push('L'+(i+1)+' : base trop étroite pour un tenon');ten.push([]);return}
-   const A0=libre[0][0];R.push([A0,A0+TL]);
-   const lo=A0+TL+25,cand=libre.map(([a,b])=>[Math.max(a,lo),b-LB]).filter(([a,b])=>b>=a);
-   if(cand.length){const tot=cand.reduce((t,[a,b])=>t+(b-a),0);let x=tot*(n>1?c/(n-1):0);let u=cand[0][0];for(const[a,b]of cand){if(x<=b-a){u=a+x;break}x-=b-a}R.push([u,u+LB])}
-   else{alertes.push('L'+(i+1)+' : un seul tenon (base courte), codé par sa longueur');R[0]=[A0,Math.min(libre[0][1],A0+TL*0.6+c*4)]}
-   ten.push(R.map(([u1,u2])=>({u1:+u1.toFixed(1),u2:+u2.toFixed(1),bas:yP-EP,haut:yP+5})))});
+  // ---- tenons : toujours 2 par lame, et un jeu de tenons propre à chaque lame (une lame ne peut pas entrer dans les mortaises d'une autre)
+  const ten=[],alertes=[];let Rmax=0;const TMIN=15,ECART=20,MARGE_CODE=15,PAS=5;
+  const CLT=JSON.stringify([yP,jeu,TL,T,L.map(l=>+l.a.toFixed(4)),pol.map(P=>intervalles(P,yP+3).map(([a,b])=>[+a.toFixed(1),+b.toFixed(1)]))]);const TC=self.CACHE_TENONS;
+  if(TC&&TC.k===CLT){TC.ten.forEach(x=>ten.push(x));TC.al.forEach(x=>alertes.push(x));pol.forEach(P=>{const iv=intervalles(P,yP+3);if(iv.length)Rmax=Math.max(Rmax,iv[iv.length-1][1])})}else{
+  const gi=L.map((l,i)=>{let g=Math.PI;L.forEach((m,j)=>{if(j===i)return;let d=Math.abs(((l.a-m.a)%(2*Math.PI)+3*Math.PI)%(2*Math.PI)-Math.PI);g=Math.min(g,d)});return g});
+  const longueurs=[...new Set([TL,Math.round(TL*0.75),Math.round(TL*1.35),Math.round(TL*0.6),Math.round(TL*0.5),TMIN].filter(x=>x>=TMIN))];
+  const morts=T0=>T0.map(([a,b])=>[a-jeu,b+jeu]);
+  const deborde=(Ti,Tj)=>{const M=morts(Tj);let w=0;Ti.forEach(([a,b])=>{let o=b-a;M.forEach(([c,d])=>{if(d<=a||c>=b)return;o=Math.min(o,Math.max(0,c-a)+Math.max(0,b-d))});w=Math.max(w,o)});return w};
+  const gen=(i,tmin,ecart,LG,pas)=>{const iv=intervalles(pol[i],yP+3);const rmin=(T+2*jeu+8)/(2*Math.sin(gi[i]/2));
+    const F=iv.map(([a,b])=>[Math.max(a+8,rmin),b-8]).filter(([a,b])=>b-a>=tmin);const dans=(u,ln)=>F.some(([a,b])=>u>=a-1e-6&&u+ln<=b+1e-6);const out=[];
+    if(!F.length)return{iv,F,out};const u0=Math.min(...F.map(f=>f[0])),u9=Math.max(...F.map(f=>f[1]));
+    LG.forEach(l1=>LG.forEach(l2=>{for(let u1=u0;u1+l1<=u9;u1+=pas){if(!dans(u1,l1))continue;for(let u2=u1+l1+ecart;u2+l2<=u9;u2+=pas){if(!dans(u2,l2))continue;
+      const pen=Math.abs(l1-TL)*0.8+Math.abs(l2-TL)*0.4;out.push({T:[[u1,u1+l1],[u2,u2+l2]],s:(u2+l2-u1)-pen})}}}));return{iv,F,out}};
+  const cands=L.map((l,i)=>{let c=gen(i,TMIN,ECART,longueurs,PAS);if(!c.out.length&&c.F.length)c=Object.assign(gen(i,12,10,[...new Set(longueurs.concat([12]))].filter(x=>x>=12),2),{court:true});if(c.iv.length)Rmax=Math.max(Rmax,c.iv[c.iv.length-1][1]);return c});
+  const ordre=L.map((l,i)=>i).sort((a,b)=>cands[a].out.length-cands[b].out.length),choix=[],COURT=[];
+  ordre.forEach(i=>{const C=cands[i];if(!C.iv.length){alertes.push('L'+(i+1)+' : base introuvable');return}
+    if(!C.out.length){alertes.push('L'+(i+1)+' : base trop étroite pour deux tenons ('+Math.round(C.F.reduce((t,[a,b])=>t+b-a,0))+' mm utiles) — changez le niveau de la platine');return}
+    let best=null,bv=-1e9,bm=0,bj=-1,bok=true;for(const c of C.out){let m=1e9,mj=-1,ok=true;for(const j in choix){const d=Math.min(deborde(c.T,choix[j]),deborde(choix[j],c.T)),req=(C.court||COURT[j])?9:MARGE_CODE;if(d<req)ok=false;if(d-req<m){m=d-req;mj=+j}}
+      const v=(ok?1e6:0)+c.s+Math.min(m,50)*0.6;if(v>bv){bv=v;best=c;bm=m;bj=mj;bok=ok}}
+    choix[i]=best.T;COURT[i]=!!C.court;if(C.court)alertes.push('L'+(i+1)+' : base étroite, petits tenons (12 mm et plus)');if(!bok&&bj>=0)alertes.push('L'+(i+1)+' : tenons trop proches de ceux de L'+(bj+1)+', risque de confusion au montage')});
+  L.forEach((l,i)=>ten.push((choix[i]||[]).map(([u1,u2])=>({u1:+u1.toFixed(1),u2:+u2.toFixed(1),bas:yP-EP,haut:yP+5}))));
+  self.CACHE_TENONS={k:CLT,ten:JSON.parse(JSON.stringify(ten)),al:alertes.slice()};}
   const coupees=L.map((l,i)=>i).filter(i=>{const P0=polyLame(L[i]);return Math.min(...P0.map(q=>q[1]))<yP-1});
   // cercle minimal contenant la base de toutes les lames (Bădoiu-Clarkson), puis marge
   const pts=[],fin=[];L.forEach((l,i)=>{const iv=intervalles(pol[i],yP+3),c=Math.cos(l.a),s=Math.sin(l.a);let um=0;iv.forEach(([a,b])=>{um=Math.max(um,b);[a,b].forEach(u=>[-T/2,T/2].forEach(w=>pts.push([AX[0]+u*c-(l.e+w)*s,AX[1]+u*s+(l.e+w)*c])))});fin.push(um)});
@@ -1666,13 +1677,15 @@ function lameAvecTenons(P,T0){if(!T0.length||typeof polygonClipping==='undefined
   const r=best.slice(0,-1);return r}catch(e){return P}}
 function mortaise(l,t){const c=Math.cos(l.a),s=Math.sin(l.a),j=SOC.jeu,w0=l.e-T/2-j,w1=l.e+T/2+j,u0=t.u1-j,u1=t.u2+j;
   return[[u0,w0],[u1,w0],[u1,w1],[u0,w1]].map(([u,w])=>[AX[0]+u*c-w*s,AX[1]+u*s+w*c])}
-function vueSocle(){$('leg').innerHTML='platine vue de dessus<br>mortaises en blanc';$('info').textContent='';const S0=socle();if(!S0){$('info').textContent='';return}
+var SONUM=false;try{SONUM=localStorage.getItem('megalithes-sonum')==='1'}catch(e){}
+function vueSocle(){$('leg').innerHTML='platine vue de dessus<br>emprise des lames en brun, début et fin en rouge<br>mortaises en blanc';$('info').textContent='';const S0=socle();if(!S0){$('info').textContent='';return}
   const R=S0.OV?Math.max(S0.OV.a,S0.OV.b):S0.R,C0=S0.OV?S0.OV.C:S0.C;S=Math.min(W,HH)*0.42/R;OX=W/2-C0[0]*S;OY=HH/2+C0[1]*S;const c=toS(AX);
   el('polygon',{points:contourPlatine(S0,240).map(toS).map(p=>p.join(',')).join(' '),fill:'#8e9cab',stroke:'#4b5966','stroke-width':1});
-  S0.L.forEach((l,i)=>{const e0=toS([AX[0]-Math.sin(l.a)*l.e,AX[1]+Math.cos(l.a)*l.e]),u=Math.max(...S0.pol[i].map(q=>q[0])),e1=toS([AX[0]+Math.cos(l.a)*u-Math.sin(l.a)*l.e,AX[1]+Math.sin(l.a)*u+Math.cos(l.a)*l.e]);
-   el('line',{x1:e0[0],y1:e0[1],x2:e1[0],y2:e1[1],stroke:'rgba(40,50,60,.35)','stroke-width':1,'stroke-dasharray':'3 3'});
+  const pw=(l,u,w)=>toS([AX[0]+Math.cos(l.a)*u-Math.sin(l.a)*(l.e+w),AX[1]+Math.sin(l.a)*u+Math.cos(l.a)*(l.e+w)]);
+  S0.L.forEach((l,i)=>{intervalles(S0.pol[i],S0.yP+3).forEach(([a,b])=>{const P=[pw(l,a,-T/2),pw(l,b,-T/2),pw(l,b,T/2),pw(l,a,T/2)];el('polygon',{points:P.map(p=>p.join(',')).join(' '),fill:'#5a3a26',stroke:'#2a1a10','stroke-width':.6});
+     [a,b].forEach(u=>{const p1=pw(l,u,-T/2-9),p2=pw(l,u,T/2+9);el('line',{x1:p1[0],y1:p1[1],x2:p2[0],y2:p2[1],stroke:'#c43b1e','stroke-width':1.4})})});
    S0.ten[i].forEach(t=>{const m=mortaise(l,t).map(toS);el('polygon',{points:m.map(p=>p.join(',')).join(' '),fill:'#fff',stroke:'#22303c','stroke-width':.8})});
-   const ru=S0.fin[i]+Math.min(22,SOC.marge/2),q=toS([AX[0]+Math.cos(l.a)*ru-Math.sin(l.a)*l.e,AX[1]+Math.sin(l.a)*ru+Math.cos(l.a)*l.e]);const tx=el('text',{x:q[0],y:q[1]+4,'text-anchor':'middle','font-size':12,fill:'#fff','font-weight':600});tx.textContent=String(i+1)});
+   const ru=S0.fin[i]+Math.min(22,SOC.marge/2),q=toS([AX[0]+Math.cos(l.a)*ru-Math.sin(l.a)*l.e,AX[1]+Math.sin(l.a)*ru+Math.cos(l.a)*l.e]);if(SONUM){const tx=el('text',{x:q[0],y:q[1]+4,'text-anchor':'middle','font-size':12,fill:'#fff','font-weight':600});tx.textContent=String(i+1)}});
   el('circle',{cx:c[0],cy:c[1],r:3,fill:'#c43b1e'});const d=el('text',{x:12,y:HH-14,'font-size':12,fill:'var(--mut)'});d.textContent='dos en haut, face en bas · platine '+dimPlatine(S0)+', épaisseur '+EP+' mm';
   $('soMsg').textContent='platine '+dimPlatine(S0)+' · dessus à '+S0.yP+' mm (le sol est à '+(DATA.enterre||0)+' mm) · '+S0.ten.reduce((t,x)=>t+x.length,0)+' tenons'+(S0.coupees.length?' · lames recoupées à plat au niveau de la platine : '+S0.coupees.map(i=>'l'+(i+1)).join(', '):'')+(S0.alertes.length?' — '+S0.alertes.join(' ; '):'');
   {const r=reserve(),f=x=>String(+x.toFixed(1)).replace('.',',');$('reMsg').textContent=!RESV.on?'pas de réserve : le sommet reste tel que dessiné.':!r?'réserve impossible à calculer sur ces lames.':('2 rondelles de '+EP+' mm, ø '+f(2*(r.rr-SOC.jeu))+' mm, posées à '+f(r.ytop-r.h)+' mm ; elles comblent '+(2*EP)+' mm sur '+r.h+' mm'+(r.ecart>3?' · attention : le haut du bord intérieur varie de '+f(r.ecart)+' mm d\u2019une lame à l\u2019autre, la réserve se cale sur la plus basse':''))}
@@ -1724,7 +1737,7 @@ $('dxf3').onclick=()=>enregistrerDxf(1/3,3);
 $('dxf').onclick=()=>enregistrerDxf(1,EP);
 {const lie=(id,k,f,u)=>{$(id).oninput=e=>{SOC[k]=f(+e.target.value);$(id+'v').textContent=u(SOC[k]);dessiner();garder()}};
  lie('soM','marge',x=>x,x=>x+' mm');lie('soL','tl',x=>x,x=>x+' mm');lie('soJ','jeu',x=>x/10,x=>String(x).replace('.',',')+' mm');lie('soY','y',x=>x,x=>x+' mm');
- $('soAuto').onclick=()=>{SOC.y=null;dessiner();garder()};
+ $('soAuto').onclick=()=>{SOC.y=null;dessiner();garder()};$('soNum').setAttribute('aria-pressed',String(SONUM));$('soNum').onclick=()=>{SONUM=!SONUM;try{localStorage.setItem('megalithes-sonum',SONUM?'1':'0')}catch(e){}$('soNum').setAttribute('aria-pressed',String(SONUM));dessiner()};
  const fm=v=>{SOC.forme=v;$('soR').setAttribute('aria-pressed',String(v==='ronde'));$('soV').setAttribute('aria-pressed',String(v==='ovale'));dessiner();garder()};$('soR').onclick=()=>fm('ronde');$('soV').onclick=()=>fm('ovale');
  $('soO').oninput=e=>{SOC.ori=+e.target.value;dessiner();garder()};$('soOa').onclick=()=>{SOC.ori=null;dessiner();garder()};
  $('soK').oninput=e=>{SOC.k=+e.target.value/100;dessiner();garder()};$('soKa').onclick=()=>{SOC.k=null;dessiner();garder()};
