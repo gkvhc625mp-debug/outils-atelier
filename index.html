@@ -1289,7 +1289,8 @@ function teteUI(){['aucune','arrondie','plate'].forEach(f=>$('tt_'+f).setAttribu
 // pied obligatoire : sous la première section (DY), le contour prolonge sa pente jusqu'au sol, où la lame est coupée à l'horizontale
 function aplomb(P){if(!P||P.length<3||typeof polygonClipping==='undefined')return P;let v=DY+0.5,iv=intervalles(P,v);while(!iv.length&&v<DY+600){v+=10;iv=intervalles(P,v)}if(!iv.length)return P;
   const iv2=intervalles(P,v+DY),pente=iv2.length===iv.length;
-  const bas=iv.map(([a,b],k)=>{let a0=a,b0=b;if(pente){const[a2,b2]=iv2[k];a0=a-(a2-a)*v/DY;b0=b-(b2-b)*v/DY;if(b0-a0<0.3*(b-a)){a0=a;b0=b}}return[[[a0,0],[b0,0],[b,v],[a,v]]]});
+  const umin=Math.min(...P.map(q=>q[0]));
+  const bas=iv.map(([a,b],k)=>{let a0=a,b0=b;if(pente){const[a2,b2]=iv2[k];a0=a-(a2-a)*v/DY;b0=b-(b2-b)*v/DY;if(b0-a0<0.3*(b-a)){a0=a;b0=b}}a0=Math.max(a0,Math.min(a,umin));if(k>0)a0=Math.max(a0,Math.min(a,iv[k-1][1]));b0=Math.max(b0,a0+1);return[[[a0,0],[b0,0],[b,v],[a,v]]]});
   try{const haut=polygonClipping.intersection([P],[[[-1e5,v],[1e5,v],[1e5,1e6],[-1e5,1e6]]]);const u=polygonClipping.union(haut,...bas);return plusGrand(u)||P}catch(e){return P}}
 function polyLame(l){if(!l)return null;if(!l._pb)l._pb=aplomb(polyLame0(l));return l._pb}
 function polyLame0(l){if(l.poly)return l.poly;if(l.polyCalc)return l.polyCalc;const pts=[];YS.forEach((y,j)=>{if(l.prof[j]>l.r+5)pts.push([l.prof[j],y])});if(pts.length<2)return null;return[[l.r,pts[0][1]]].concat(pts,[[l.r,pts[pts.length-1][1]]])}
